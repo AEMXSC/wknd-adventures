@@ -36,6 +36,17 @@ export function buildQueryUrl(schema, hostname = window.location.hostname) {
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const httpsUrl = (v) => (str(v).startsWith('https://') ? str(v) : '');
+const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * An adventure groups its fields in card (tag, headline, detail, image) and booking (call to
+ * action, booking URL), like wknd-next's adventure-groups.ts. Older records keep them flat;
+ * both render the same.
+ */
+export function ungroup(d) {
+  const { card: cardFields, booking, ...rest } = d ?? {};
+  return { ...rest, ...(isObject(cardFields) ? cardFields : {}), ...(isObject(booking) ? booking : {}) };
+}
 
 export function selectRecords(items, schema, limit) {
   return (Array.isArray(items) ? items : [])
@@ -123,7 +134,7 @@ function alertCard(d) {
 }
 
 export function render(type, records, tag = '') {
-  const data = records.map((r) => r.data ?? {});
+  const data = records.map((r) => ungroup(r.data));
   if (type === 'alerts') {
     const list = el('ul', 'wknd-sc-list-alerts');
     data.forEach((d) => list.append(alertCard(d)));
